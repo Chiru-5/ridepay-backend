@@ -167,7 +167,7 @@ public class RideService {
         if(ride.getCollectedAmount().compareTo(ride.getTargetAmount())>=0){
             ride.setStatus(RideStatus.COMPLETED);
             ride.setCompletedAt(LocalDateTime.now());
-            notifyRideComplete(ride);
+            notifyRideCompleted(ride);
         }
     }
 
@@ -191,21 +191,21 @@ public class RideService {
         applyPaymentAndCheckCompletion(ride, payment.getAmount());
     }
 
-    private void applyManualAdjustment(Ride ride, Integer adjustment){
-        BigDecimal delta=ride.getFarePerPerson().multiply(BigDecimal.valueOf(adjustment));
-        BigDecimal newTotal=ride.getCollectedAmount().add(delta);
+    private void applyManualAdjustment(Ride ride, Integer adjustment) {
+        BigDecimal delta = ride.getFarePerPerson().multiply(BigDecimal.valueOf(adjustment));
+        BigDecimal newTotal = ride.getCollectedAmount().add(delta);
 
-        if(newTotal.compareTo(BigDecimal.ZERO)<0){
+        if (newTotal.compareTo(BigDecimal.ZERO) < 0) {
             throw new InvalidRideStateException("Adjustment would make collected amount negative");
         }
 
         ride.setCollectedAmount(newTotal);
 
-        if(newTotal.compareTo(ride.getTargetAmount())>=0){
+        if (newTotal.compareTo(ride.getTargetAmount()) >= 0) {
             ride.setStatus(RideStatus.COMPLETED);
             ride.setCompletedAt(LocalDateTime.now());
+            notifyRideCompleted(ride);
         }
-        notifyRideComplete(ride);
     }
 
 
@@ -260,7 +260,7 @@ public class RideService {
         return ride;
     }
 
-    private void notifyRideComplete(Ride ride){
+    private void notifyRideCompleted(Ride ride){
         eventPublisher.publishEvent(new DriverNotificationEvent(
                 ride.getDriver().getId(),
                 "Ride complete",
