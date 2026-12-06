@@ -197,6 +197,7 @@ public class RideServiceTest {
         assertThat(response.getStatus()).isEqualTo(RideStatus.COMPLETED);
         assertThat(response.getCollectedAmount()).isEqualByComparingTo("80");
         verify(rideRepository).save(ride);
+        verify(eventPublisher, times(1)).publishEvent(any(DriverNotificationEvent.class));
     }
 
     @Test
@@ -233,5 +234,19 @@ public class RideServiceTest {
         assertThatThrownBy(() -> rideService.cancelRide(1L, 10L))
                 .isInstanceOf(RideNotFoundException.class);
         verify(rideRepository, never()).save(any(Ride.class));
+    }
+
+
+    @Test
+    @DisplayName("a manual adjustment that does not reach the target sends no notification")
+    void partialManualAdjustmentDoesNotNotify() {
+        Ride ride = ride(10L, driver(1L, VerificationStatus.VERIFIED), "20", 4, "0");
+        when(rideRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(ride));
+
+        RideStatusResponse response =
+                rideService.adjustRide(1L, 10L, new AdjustRideRequest(1, null));
+
+        assertThat(response.getStatus()).isEqualTo(RideStatus.ACTIVE);
+        verifyNoInteractions(eventPublisher);
     }
 }
